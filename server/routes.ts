@@ -21,6 +21,35 @@ export function registerRoutes(app: Express): Server {
         }
         const { url } = parseResult.data;
         console.log("URL validation passed:", url);
+
+        const website = await storage.createWebsite({ url });
+        console.log("Created website entry:", website);
+
+        // Start crawling in the background
+        crawlWebsite(url).then(async (pages) => {
+          console.log(`Crawled ${pages.length} pages`);
+          const summarizedPages = await Promise.all(
+            pages.map(async (page) => ({
+              url: page.url,
+              title: page.title,
+              summary: await summarizePage(page.content),
+              links: page.links,
+            }))
+          );
+
+          await storage.updateWebsite(website.id, {
+            status: "completed",
+            pages: summarizedPages,
+          });
+          console.log("Website analysis completed");
+        }).catch(async (error: Error) => {
+          console.error("Error during crawling:", error);
+          await storage.updateWebsite(website.id, {
+            status: "error",
+          });
+        });
+
+        res.json(website);
       } catch (validationError) {
         console.error("Validation error:", validationError);
         if (validationError instanceof z.ZodError) {
@@ -30,35 +59,6 @@ export function registerRoutes(app: Express): Server {
         }
         throw validationError;
       }
-
-      const website = await storage.createWebsite({ url: req.body.url });
-      console.log("Created website entry:", website);
-
-      // Start crawling in the background
-      crawlWebsite(url).then(async (pages) => {
-        console.log(`Crawled ${pages.length} pages`);
-        const summarizedPages = await Promise.all(
-          pages.map(async (page) => ({
-            url: page.url,
-            title: page.title,
-            summary: await summarizePage(page.content),
-            links: page.links,
-          }))
-        );
-
-        await storage.updateWebsite(website.id, {
-          status: "completed",
-          pages: summarizedPages,
-        });
-        console.log("Website analysis completed");
-      }).catch(async (error: Error) => {
-        console.error("Error during crawling:", error);
-        await storage.updateWebsite(website.id, {
-          status: "error",
-        });
-      });
-
-      res.json(website);
     } catch (error) {
       console.error("Error in /api/analyze:", error);
       if (error instanceof z.ZodError) {
