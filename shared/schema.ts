@@ -24,29 +24,32 @@ export const chats = pgTable("chats", {
   }>>(),
 });
 
-// Enhanced URL validation with better error messages and more permissive validation
-export const insertWebsiteSchema = createInsertSchema(websites)
-  .pick({
-    url: true,
-  })
-  .extend({
-    url: z
-      .string()
-      .min(1, "URL is required")
-      .transform((val) => {
+// Simplified URL validation that's more permissive
+export const insertWebsiteSchema = z.object({
+  url: z.string()
+    .min(1, "URL is required")
+    .transform((val) => {
+      console.log("Validating URL:", val);
+      // First try parsing as-is
+      try {
+        const url = new URL(val);
+        console.log("URL parsed successfully:", url.toString());
+        return url.toString();
+      } catch (error) {
+        console.log("Initial URL parse failed, trying with https://");
+        // If that fails, try adding https://
         try {
-          const url = new URL(val);
+          const urlWithProtocol = val.startsWith('http') ? val : `https://${val}`;
+          const url = new URL(urlWithProtocol);
+          console.log("URL parsed successfully with https://:", url.toString());
           return url.toString();
-        } catch {
-          try {
-            const url = new URL(`https://${val}`);
-            return url.toString();
-          } catch {
-            throw new Error("Invalid URL format");
-          }
+        } catch (error) {
+          console.error("URL validation failed completely:", error);
+          throw new Error("Invalid URL format - please ensure it's a valid web address");
         }
-      }),
-  });
+      }
+    })
+});
 
 export const insertChatSchema = createInsertSchema(chats).pick({
   websiteId: true,

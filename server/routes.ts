@@ -11,8 +11,27 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/analyze", async (req, res) => {
     try {
       console.log("Analyzing website, request body:", req.body);
-      const { url } = insertWebsiteSchema.parse(req.body);
-      const website = await storage.createWebsite({ url });
+
+      // Add detailed validation logging
+      try {
+        const parseResult = insertWebsiteSchema.safeParse(req.body);
+        if (!parseResult.success) {
+          console.error("Validation error details:", parseResult.error);
+          throw parseResult.error;
+        }
+        const { url } = parseResult.data;
+        console.log("URL validation passed:", url);
+      } catch (validationError) {
+        console.error("Validation error:", validationError);
+        if (validationError instanceof z.ZodError) {
+          const error = fromZodError(validationError);
+          res.status(400).json({ error: error.message });
+          return;
+        }
+        throw validationError;
+      }
+
+      const website = await storage.createWebsite({ url: req.body.url });
       console.log("Created website entry:", website);
 
       // Start crawling in the background
