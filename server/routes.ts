@@ -10,11 +10,14 @@ import { fromZodError } from "zod-validation-error";
 export function registerRoutes(app: Express): Server {
   app.post("/api/analyze", async (req, res) => {
     try {
+      console.log("Analyzing website, request body:", req.body);
       const { url } = insertWebsiteSchema.parse(req.body);
       const website = await storage.createWebsite({ url });
+      console.log("Created website entry:", website);
 
       // Start crawling in the background
       crawlWebsite(url).then(async (pages) => {
+        console.log(`Crawled ${pages.length} pages`);
         const summarizedPages = await Promise.all(
           pages.map(async (page) => ({
             url: page.url,
@@ -28,15 +31,17 @@ export function registerRoutes(app: Express): Server {
           status: "completed",
           pages: summarizedPages,
         });
+        console.log("Website analysis completed");
       }).catch(async (error: Error) => {
+        console.error("Error during crawling:", error);
         await storage.updateWebsite(website.id, {
           status: "error",
         });
-        console.error("Crawling error:", error);
       });
 
       res.json(website);
     } catch (error) {
+      console.error("Error in /api/analyze:", error);
       if (error instanceof z.ZodError) {
         const validationError = fromZodError(error);
         res.status(400).json({ error: validationError.message });
@@ -55,12 +60,34 @@ export function registerRoutes(app: Express): Server {
       }
 
       const website = await storage.getWebsite(id);
+      console.log("Fetching website:", id, "Result:", website);
       if (!website) {
         res.status(404).json({ error: "Website not found" });
         return;
       }
       res.json(website);
     } catch (error) {
+      console.error("Error in /api/website/:id:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  app.get("/api/chat/:websiteId", async (req, res) => {
+    try {
+      const websiteId = parseInt(req.params.websiteId);
+      if (isNaN(websiteId)) {
+        res.status(400).json({ error: "Invalid website ID" });
+        return;
+      }
+
+      const chat = await storage.getChat(websiteId);
+      if (!chat) {
+        res.status(404).json({ error: "Chat not found" });
+        return;
+      }
+      res.json(chat);
+    } catch (error) {
+      console.error("Error in GET /api/chat/:websiteId:", error);
       res.status(500).json({ error: "Internal server error" });
     }
   });
@@ -88,6 +115,7 @@ export function registerRoutes(app: Express): Server {
 
       res.json(chat);
     } catch (error) {
+      console.error("Error in POST /api/chat/:websiteId:", error);
       if (error instanceof z.ZodError) {
         const validationError = fromZodError(error);
         res.status(400).json({ error: validationError.message });
