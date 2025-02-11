@@ -22,12 +22,9 @@ export default function Analyze() {
 
   const websiteId = parseInt(id);
   const { data: website, isLoading, error } = useQuery<Website>({
-    queryKey: ["/api/website", websiteId],
-    retry: 3, // Allow some retries
-    retryDelay: 1000, // Wait 1 second between retries
-    onError: (error) => {
-      console.error("Analysis page error:", error);
-    }
+    queryKey: [`/api/website/${websiteId}`], // Fix: Add websiteId to URL
+    retry: 3,
+    retryDelay: 1000,
   });
 
   if (isLoading) {
@@ -55,8 +52,8 @@ export default function Analyze() {
             {DEBUG ? (
               <div>
                 <p>Failed to load website analysis:</p>
-                <pre className="mt-2 p-2 bg-red-50 rounded text-sm">
-                  {error instanceof Error ? error.message : JSON.stringify(error)}
+                <pre className="mt-2 p-2 bg-red-50 rounded text-sm overflow-auto">
+                  {error instanceof Error ? error.message : JSON.stringify(error, null, 2)}
                 </pre>
               </div>
             ) : (
