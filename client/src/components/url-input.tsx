@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import type { Website } from "@shared/schema";
 
 export default function UrlInput() {
   const [url, setUrl] = useState("");
@@ -14,7 +15,8 @@ export default function UrlInput() {
   const mutation = useMutation({
     mutationFn: async (url: string) => {
       const res = await apiRequest("POST", "/api/analyze", { url });
-      return await res.json();
+      const data = await res.json() as Website;
+      return data;
     },
     onSuccess: (data) => {
       navigate(`/analyze/${data.id}`);
