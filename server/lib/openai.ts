@@ -3,8 +3,8 @@ import type { ChatCompletionMessageParam } from "openai/resources/chat/completio
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
-// the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-const MODEL = "gpt-4o";
+// Use GPT-4o-mini as it's the model available according to rate limits
+const MODEL = "gpt-4o-mini";
 
 export async function summarizePage(content: string) {
   try {
@@ -27,7 +27,7 @@ export async function summarizePage(content: string) {
 
     // Handle specific OpenAI API errors
     if (error?.response?.status === 404) {
-      throw new Error("Model access error: Your API key may not have access to GPT-4. Please check your OpenAI account settings and billing status.");
+      throw new Error("Model access error: Your API key may not have access to GPT-4o-mini. Please check your OpenAI account settings and billing status.");
     } else if (error?.response?.status === 401) {
       throw new Error("Authentication error: Please check your OpenAI API key.");
     } else {
@@ -60,7 +60,7 @@ export async function chatWithWebsite(messages: Array<{ role: string; content: s
 
     // Handle specific OpenAI API errors
     if (error?.response?.status === 404) {
-      throw new Error("Model access error: Your API key may not have access to GPT-4. Please check your OpenAI account settings and billing status.");
+      throw new Error("Model access error: Your API key may not have access to GPT-4o-mini. Please check your OpenAI account settings and billing status.");
     } else if (error?.response?.status === 401) {
       throw new Error("Authentication error: Please check your OpenAI API key.");
     } else {
