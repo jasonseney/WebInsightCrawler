@@ -3,10 +3,13 @@ import type { ChatCompletionMessageParam } from "openai/resources/chat/completio
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
+// the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+const MODEL = "gpt-4o";
+
 export async function summarizePage(content: string) {
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-3.5-turbo",
+      model: MODEL,
       messages: [
         {
           role: "system",
@@ -19,9 +22,17 @@ export async function summarizePage(content: string) {
 
     const result = JSON.parse(response.choices[0].message.content || "{}");
     return result.summary;
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error in summarizePage:", error);
-    throw new Error("Failed to generate summary. Please try again later.");
+
+    // Handle specific OpenAI API errors
+    if (error?.response?.status === 404) {
+      throw new Error("Model access error: Your API key may not have access to GPT-4. Please check your OpenAI account settings and billing status.");
+    } else if (error?.response?.status === 401) {
+      throw new Error("Authentication error: Please check your OpenAI API key.");
+    } else {
+      throw new Error("Failed to generate summary. Please try again later.");
+    }
   }
 }
 
@@ -33,7 +44,7 @@ export async function chatWithWebsite(messages: Array<{ role: string; content: s
     }));
 
     const response = await openai.chat.completions.create({
-      model: "gpt-3.5-turbo",
+      model: MODEL,
       messages: [
         {
           role: "system",
@@ -44,8 +55,16 @@ export async function chatWithWebsite(messages: Array<{ role: string; content: s
     });
 
     return response.choices[0].message.content || "";
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error in chatWithWebsite:", error);
-    throw new Error("Failed to process chat message. Please try again later.");
+
+    // Handle specific OpenAI API errors
+    if (error?.response?.status === 404) {
+      throw new Error("Model access error: Your API key may not have access to GPT-4. Please check your OpenAI account settings and billing status.");
+    } else if (error?.response?.status === 401) {
+      throw new Error("Authentication error: Please check your OpenAI API key.");
+    } else {
+      throw new Error("Failed to process chat message. Please try again later.");
+    }
   }
 }
