@@ -24,12 +24,15 @@ export default function UrlInput() {
       console.log("Analysis successful, navigating to:", `/analyze/${data.id}`);
       navigate(`/analyze/${data.id}`);
     },
-    onError: (error: Error) => {
+    onError: async (error: Error) => {
       console.error("Analysis error:", error);
+      const message = error.message;
       toast({
         variant: "destructive",
         title: "Error analyzing website",
-        description: error.message,
+        description: message.includes("url")
+          ? "Please enter a valid URL including https:// or http://"
+          : message,
       });
     },
   });
@@ -37,8 +40,15 @@ export default function UrlInput() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!url) return;
-    console.log("Submitting URL for analysis:", url);
-    mutation.mutate(url);
+
+    // Ensure URL has protocol
+    let urlToAnalyze = url;
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      urlToAnalyze = `https://${url}`;
+    }
+
+    console.log("Submitting URL for analysis:", urlToAnalyze);
+    mutation.mutate(urlToAnalyze);
   };
 
   return (

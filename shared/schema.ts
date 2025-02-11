@@ -24,9 +24,16 @@ export const chats = pgTable("chats", {
   }>>(),
 });
 
-export const insertWebsiteSchema = createInsertSchema(websites).pick({
-  url: true,
-});
+// Enhanced URL validation with better error messages
+export const insertWebsiteSchema = createInsertSchema(websites)
+  .pick({
+    url: true,
+  })
+  .extend({
+    url: z.string().url({
+      message: "Please enter a valid URL including https:// or http://",
+    }),
+  });
 
 export const insertChatSchema = createInsertSchema(chats).pick({
   websiteId: true,
