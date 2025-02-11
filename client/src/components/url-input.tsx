@@ -14,17 +14,21 @@ export default function UrlInput() {
 
   const mutation = useMutation({
     mutationFn: async (url: string) => {
+      console.log("Analyzing URL:", url);
       const res = await apiRequest("POST", "/api/analyze", { url });
-      const data = await res.json() as Website;
+      const data = (await res.json()) as Website;
+      console.log("Server response:", data);
       return data;
     },
     onSuccess: (data) => {
+      console.log("Analysis successful, navigating to:", `/analyze/${data.id}`);
       navigate(`/analyze/${data.id}`);
     },
-    onError: (error) => {
+    onError: (error: Error) => {
+      console.error("Analysis error:", error);
       toast({
         variant: "destructive",
-        title: "Error",
+        title: "Error analyzing website",
         description: error.message,
       });
     },
@@ -33,6 +37,7 @@ export default function UrlInput() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!url) return;
+    console.log("Submitting URL for analysis:", url);
     mutation.mutate(url);
   };
 

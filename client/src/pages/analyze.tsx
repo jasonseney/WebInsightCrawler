@@ -5,8 +5,10 @@ import AnalysisView from "@/components/analysis-view";
 import ChatInterface from "@/components/chat-interface";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
+
+const DEBUG = true; // Enable to see more detailed error information
 
 export default function Analyze() {
   const { id } = useParams<{ id: string }>();
@@ -19,9 +21,12 @@ export default function Analyze() {
   }
 
   const websiteId = parseInt(id);
-  const { data: website, isLoading } = useQuery<Website>({
+  const { data: website, isLoading, error } = useQuery<Website>({
     queryKey: ["/api/website", websiteId],
+    retry: false,
   });
+
+  console.log("Analyze page state:", { websiteId, website, isLoading, error });
 
   if (isLoading) {
     return (
@@ -34,6 +39,29 @@ export default function Analyze() {
             </CardContent>
           </Card>
         </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-[#F7FAFC] p-4">
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription>
+            {DEBUG ? (
+              <div>
+                <p>Failed to load website analysis:</p>
+                <pre className="mt-2 p-2 bg-red-50 rounded text-sm">
+                  {error instanceof Error ? error.message : "Unknown error"}
+                </pre>
+              </div>
+            ) : (
+              "Failed to load website analysis"
+            )}
+          </AlertDescription>
+        </Alert>
       </div>
     );
   }
@@ -59,6 +87,14 @@ export default function Analyze() {
           <ChatInterface websiteId={websiteId} />
         </div>
       </div>
+      {DEBUG && (
+        <div className="mt-8 p-4 bg-gray-50 rounded-lg">
+          <h3 className="text-sm font-semibold mb-2">Debug Information:</h3>
+          <pre className="text-xs overflow-auto">
+            {JSON.stringify(website, null, 2)}
+          </pre>
+        </div>
+      )}
     </div>
   );
 }
