@@ -30,15 +30,17 @@ export function registerRoutes(app: Express): Server {
             // Update status to show we're fetching the main page
             await storage.updateWebsite(website.id, {
               status: "pending",
-              statusMessage: "Fetching main page content...",
+              statusMessage: "Starting website analysis...",
             });
 
+            console.log("Crawling website:", url);
             // Get the main page first
             const mainPage = await crawlWebsite(url, 1); // Only get main page first
             if (!mainPage || mainPage.length === 0) {
               throw new Error("Failed to fetch the main page");
             }
 
+            console.log("Main page crawled, generating summary for:", mainPage[0].title);
             // Update status for main page analysis
             await storage.updateWebsite(website.id, {
               statusMessage: `Analyzing main page: ${mainPage[0].title}`,
@@ -46,11 +48,12 @@ export function registerRoutes(app: Express): Server {
 
             // Analyze main page
             const mainPageSummary = await summarizePage(mainPage[0].content);
+            console.log("Main page summary generated");
 
-            // Start crawling rest of the pages
+            // Update with main page results
             await storage.updateWebsite(website.id, {
               status: "pending",
-              statusMessage: "Analyzing main page complete, crawling linked pages...",
+              statusMessage: "Main page analyzed, crawling linked pages...",
               pages: [{
                 url: mainPage[0].url,
                 title: mainPage[0].title,
@@ -61,14 +64,16 @@ export function registerRoutes(app: Express): Server {
 
             // Now crawl additional pages
             const allPages = await crawlWebsite(url);
-            console.log(`Crawled ${allPages.length} pages`);
+            console.log(`Found ${allPages.length} pages to analyze`);
 
             let processedPages = 1; // Start from 1 since main page is done
             const summarizedPages = await Promise.all(
               allPages.slice(1).map(async (page) => {
                 try {
+                  const currentPage = processedPages + 1;
+                  console.log(`Analyzing page ${currentPage} of ${allPages.length}: ${page.title}`);
                   await storage.updateWebsite(website.id, {
-                    statusMessage: `Analyzing page ${processedPages + 1} of ${allPages.length}: ${page.title}`,
+                    statusMessage: `Analyzing page ${currentPage} of ${allPages.length}: ${page.title}`,
                   });
                   const summary = await summarizePage(page.content);
                   processedPages++;
@@ -92,13 +97,13 @@ export function registerRoutes(app: Express): Server {
 
             await storage.updateWebsite(website.id, {
               status: "completed",
-              statusMessage: "Analysis completed",
+              statusMessage: "Analysis completed successfully",
               pages: [
-                ...website.pages || [], // Keep the main page
+                ...(website.pages || []), // Keep the main page
                 ...summarizedPages,
               ],
             });
-            console.log("Website analysis completed");
+            console.log("Website analysis completed successfully");
           } catch (error: any) {
             console.error("Error during analysis:", error);
             await storage.updateWebsite(website.id, {

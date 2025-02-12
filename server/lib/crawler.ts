@@ -20,6 +20,8 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
     const html = await response.text();
     const $ = cheerio.load(html);
 
+    console.log("Loaded main page HTML, extracting content...");
+
     // Remove script tags, style tags, and comments
     $("script").remove();
     $("style").remove();
@@ -44,6 +46,7 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
         .text()
         .trim();
     }
+    console.log("Main content extracted, length:", content.length);
 
     // Collect all links before continuing with crawl
     const links = new Set<string>();
@@ -56,20 +59,26 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
         if (href.startsWith('/')) {
           const resolvedUrl = new URL(href, baseUrl);
           if (resolvedUrl.pathname !== '/') { // Skip self-referential links
-            console.log("Found relative URL, resolved to:", resolvedUrl.href);
+            console.log("Found relative URL:", href, "-> resolved to:", resolvedUrl.href);
             links.add(resolvedUrl.href);
           }
         } else if (href.startsWith('http')) {
           // Handle absolute URLs
           const resolvedUrl = new URL(href);
           if (resolvedUrl.hostname === baseUrl.hostname) {
+            console.log("Found local absolute URL:", resolvedUrl.href);
             links.add(resolvedUrl.href);
           }
         }
       } catch (e) {
-        console.log("Invalid URL:", href, e);
+        console.warn("Invalid URL:", href, "Error:", e.message);
       }
     });
+
+    const uniqueLinks = Array.from(links);
+    console.log("Found unique links on main page:", uniqueLinks.length);
+    console.log("Link URLs:", uniqueLinks);
+
 
     // Add main page to results
     pages.push({
