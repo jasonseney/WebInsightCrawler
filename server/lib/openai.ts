@@ -73,21 +73,26 @@ export async function summarizePage(content: string) {
   }
 }
 
-export async function chatWithWebsite(messages: Array<{ role: string; content: string }>) {
+export async function chatWithWebsite(messages: Array<{ role: string; content: string }>, websiteContext?: string) {
   try {
     const formattedMessages: ChatCompletionMessageParam[] = messages.map(msg => ({
       role: msg.role as "user" | "assistant" | "system",
       content: msg.content
     }));
 
+    // Add website context to system message
+    const systemMessage = {
+      role: "system",
+      content: `You are a helpful assistant answering questions about the analyzed website content. ${
+        websiteContext ? `\n\nWebsite context:\n${websiteContext}` : ''
+      }\n\nBe concise and accurate in your responses.`,
+    };
+
     const response = await withRetry(async () => {
       return await openai.chat.completions.create({
         model: MODEL,
         messages: [
-          {
-            role: "system",
-            content: "You are a helpful assistant answering questions about the analyzed website content. Be concise and accurate.",
-          },
+          systemMessage,
           ...formattedMessages,
         ],
       });
@@ -97,7 +102,6 @@ export async function chatWithWebsite(messages: Array<{ role: string; content: s
   } catch (error: any) {
     console.error("Error in chatWithWebsite:", error);
 
-    // Handle specific OpenAI API errors
     if (error?.response?.status === 404) {
       throw new Error("Model access error: Your API key may not have access to GPT-4o-mini. Please check your OpenAI account settings and billing status.");
     } else if (error?.response?.status === 401) {

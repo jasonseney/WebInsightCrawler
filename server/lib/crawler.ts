@@ -29,45 +29,59 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
     const title = $("title").text().trim() || baseUrl.hostname;
     console.log("Processing main page:", title);
 
+    // Extract main content from article or main elements if they exist
+    let content = "";
+    const mainContent = $("article, main, .main-content, #main-content").first();
+    if (mainContent.length) {
+      content = mainContent.text().trim();
+    } else {
+      // Fallback to body content with better cleaning
+      content = $("body")
+        .clone() // Clone to not affect the original
+        .find("header, footer, nav, aside, #sidebar")
+        .remove()
+        .end()
+        .text()
+        .trim();
+    }
+
     // Collect all links before continuing with crawl
-    const links = $("a")
-      .map((_: number, el: cheerio.Element) => {
-        const href = $(el).attr("href");
-        if (!href) return null;
+    const links = new Set<string>();
+    $("a").each((_, el) => {
+      const href = $(el).attr("href");
+      if (!href) return;
 
-        try {
-          // Handle relative URLs
-          if (href.startsWith('/')) {
-            const resolvedUrl = new URL(href, baseUrl);
-            console.log("Found relative URL, resolved to:", resolvedUrl.href);
-            return resolvedUrl.href;
-          }
-
-          // Handle absolute URLs
+      try {
+        // Handle relative URLs
+        if (href.startsWith('/')) {
           const resolvedUrl = new URL(href, baseUrl);
-          if (resolvedUrl.hostname === baseUrl.hostname) {
-            return resolvedUrl.href;
+          if (resolvedUrl.pathname !== '/') { // Skip self-referential links
+            console.log("Found relative URL, resolved to:", resolvedUrl.href);
+            links.add(resolvedUrl.href);
           }
-        } catch (e) {
-          console.log("Invalid URL:", href, e);
-          return null;
+        } else if (href.startsWith('http')) {
+          // Handle absolute URLs
+          const resolvedUrl = new URL(href);
+          if (resolvedUrl.hostname === baseUrl.hostname) {
+            links.add(resolvedUrl.href);
+          }
         }
-        return null;
-      })
-      .get()
-      .filter((url: string | null): url is string => url !== null);
+      } catch (e) {
+        console.log("Invalid URL:", href, e);
+      }
+    });
 
     // Add main page to results
     pages.push({
       url: startUrl,
       title,
-      content: $("body").text().trim(),
-      links,
+      content,
+      links: Array.from(links),
     });
 
     visited.add(startUrl);
     queue.push(...links);
-    console.log(`Found ${links.length} links on main page`);
+    console.log(`Found ${links.size} links on main page`);
 
   } catch (error) {
     console.error(`Error processing main page ${startUrl}:`, error);
@@ -95,42 +109,51 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
       const title = $("title").text().trim() || url;
       console.log("Processing sub-page:", title);
 
-      const links = $("a")
-        .map((_: number, el: cheerio.Element) => {
-          const href = $(el).attr("href");
-          if (!href) return null;
+      // Extract content with the same strategy as main page
+      let content = "";
+      const mainContent = $("article, main, .main-content, #main-content").first();
+      if (mainContent.length) {
+        content = mainContent.text().trim();
+      } else {
+        content = $("body")
+          .clone()
+          .find("header, footer, nav, aside, #sidebar")
+          .remove()
+          .end()
+          .text()
+          .trim();
+      }
 
-          try {
-            // Handle relative URLs
-            if (href.startsWith('/')) {
-              const resolvedUrl = new URL(href, baseUrl);
-              return resolvedUrl.href;
-            }
+      const links = new Set<string>();
+      $("a").each((_, el) => {
+        const href = $(el).attr("href");
+        if (!href) return;
 
-            // Handle absolute URLs
+        try {
+          if (href.startsWith('/')) {
             const resolvedUrl = new URL(href, baseUrl);
-            if (
-              resolvedUrl.hostname === baseUrl.hostname &&
-              !visited.has(resolvedUrl.href)
-            ) {
-              return resolvedUrl.href;
+            if (resolvedUrl.pathname !== '/' && !visited.has(resolvedUrl.href)) {
+              links.add(resolvedUrl.href);
             }
-          } catch (e) {
-            return null;
+          } else if (href.startsWith('http')) {
+            const resolvedUrl = new URL(href);
+            if (resolvedUrl.hostname === baseUrl.hostname && !visited.has(resolvedUrl.href)) {
+              links.add(resolvedUrl.href);
+            }
           }
-          return null;
-        })
-        .get()
-        .filter((url: string | null): url is string => url !== null);
+        } catch (e) {
+          console.log("Invalid URL:", href, e);
+        }
+      });
 
       queue.push(...links);
-      console.log(`Found ${links.length} new links on page:`, title);
+      console.log(`Found ${links.size} new links on page:`, title);
 
       pages.push({
         url,
         title,
-        content: $("body").text().trim(),
-        links,
+        content,
+        links: Array.from(links),
       });
     } catch (error) {
       console.error(`Error crawling ${url}:`, error);

@@ -8,13 +8,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 
-const DEBUG = true; // Enable to see more detailed error information
-
 export default function Analyze() {
   const { id } = useParams<{ id: string }>();
   const [, navigate] = useLocation();
 
-  // Redirect to home if no id
   if (!id) {
     navigate("/");
     return null;
@@ -25,16 +22,6 @@ export default function Analyze() {
     queryKey: [`/api/website/${websiteId}`],
     retry: 3,
     retryDelay: 1000,
-    //onError: (error) => { //Removed this line
-    //  console.error("Analysis query error:", error);
-    //}
-  });
-
-  console.log("Debug - Analysis state:", { 
-    websiteId, 
-    website, 
-    isLoading, 
-    error: error instanceof Error ? error.message : error 
   });
 
   if (isLoading) {
@@ -61,26 +48,16 @@ export default function Analyze() {
       }
     } else if (typeof error === 'string') {
       errorMessage = error;
-    } else if (error && error.message){
+    } else if (error && error.message) {
       errorMessage = error.message;
     }
+
     return (
       <div className="min-h-screen bg-[#F7FAFC] p-4">
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Error</AlertTitle>
-          <AlertDescription>
-            {DEBUG ? (
-              <div>
-                <p>Failed to load website analysis:</p>
-                <pre className="mt-2 p-2 bg-red-50 rounded text-sm overflow-auto">
-                  {errorMessage}
-                </pre>
-              </div>
-            ) : (
-              errorMessage
-            )}
-          </AlertDescription>
+          <AlertDescription>{errorMessage}</AlertDescription>
         </Alert>
       </div>
     );
@@ -104,17 +81,9 @@ export default function Analyze() {
           <AnalysisView website={website} />
         </div>
         <div>
-          <ChatInterface websiteId={websiteId} /> {/* Added websiteId */}
+          <ChatInterface websiteId={websiteId} />
         </div>
       </div>
-      {DEBUG && (
-        <div className="mt-8 p-4 bg-gray-50 rounded-lg">
-          <h3 className="text-sm font-semibold mb-2">Debug Information:</h3>
-          <pre className="text-xs overflow-auto">
-            {JSON.stringify(website, null, 2)}
-          </pre>
-        </div>
-      )}
     </div>
   );
 }

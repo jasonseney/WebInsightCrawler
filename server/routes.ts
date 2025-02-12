@@ -24,16 +24,51 @@ export function registerRoutes(app: Express): Server {
         const website = await storage.createWebsite({ url });
         console.log("Created website entry:", website);
 
-        // Start crawling in the background
-        crawlWebsite(url).then(async (pages) => {
-          console.log(`Crawled ${pages.length} pages`);
+        // Start processing in the background
+        (async () => {
           try {
-            let processedPages = 0;
+            // Update status to show we're fetching the main page
+            await storage.updateWebsite(website.id, {
+              status: "pending",
+              statusMessage: "Fetching main page content...",
+            });
+
+            // Get the main page first
+            const mainPage = await crawlWebsite(url, 1); // Only get main page first
+            if (!mainPage || mainPage.length === 0) {
+              throw new Error("Failed to fetch the main page");
+            }
+
+            // Update status for main page analysis
+            await storage.updateWebsite(website.id, {
+              statusMessage: `Analyzing main page: ${mainPage[0].title}`,
+            });
+
+            // Analyze main page
+            const mainPageSummary = await summarizePage(mainPage[0].content);
+
+            // Start crawling rest of the pages
+            await storage.updateWebsite(website.id, {
+              status: "pending",
+              statusMessage: "Analyzing main page complete, crawling linked pages...",
+              pages: [{
+                url: mainPage[0].url,
+                title: mainPage[0].title,
+                summary: mainPageSummary,
+                links: mainPage[0].links,
+              }],
+            });
+
+            // Now crawl additional pages
+            const allPages = await crawlWebsite(url);
+            console.log(`Crawled ${allPages.length} pages`);
+
+            let processedPages = 1; // Start from 1 since main page is done
             const summarizedPages = await Promise.all(
-              pages.map(async (page) => {
+              allPages.slice(1).map(async (page) => {
                 try {
                   await storage.updateWebsite(website.id, {
-                    statusMessage: `Analyzing page: ${page.title} (${processedPages + 1}/${pages.length})`,
+                    statusMessage: `Analyzing page ${processedPages + 1} of ${allPages.length}: ${page.title}`,
                   });
                   const summary = await summarizePage(page.content);
                   processedPages++;
@@ -58,23 +93,20 @@ export function registerRoutes(app: Express): Server {
             await storage.updateWebsite(website.id, {
               status: "completed",
               statusMessage: "Analysis completed",
-              pages: summarizedPages,
+              pages: [
+                ...website.pages || [], // Keep the main page
+                ...summarizedPages,
+              ],
             });
             console.log("Website analysis completed");
           } catch (error: any) {
-            console.error("Error during page summarization:", error);
+            console.error("Error during analysis:", error);
             await storage.updateWebsite(website.id, {
               status: "error",
-              statusMessage: error.message || "Failed to summarize pages",
+              statusMessage: error.message || "Failed to analyze website",
             });
           }
-        }).catch(async (error: any) => {
-          console.error("Error during crawling:", error);
-          await storage.updateWebsite(website.id, {
-            status: "error",
-            statusMessage: error.message || "Failed to crawl website",
-          });
-        });
+        })();
 
         res.json(website);
       } catch (validationError) {
@@ -126,10 +158,10 @@ export function registerRoutes(app: Express): Server {
       const chat = await storage.getChat(websiteId);
       if (!chat) {
         // Instead of 404, return an empty chat object
-        res.json({ 
+        res.json({
           id: 0,
           websiteId,
-          messages: [] 
+          messages: []
         });
         return;
       }
@@ -150,13 +182,24 @@ export function registerRoutes(app: Express): Server {
 
       const { message } = z.object({ message: z.string() }).parse(req.body);
 
+      const website = await storage.getWebsite(websiteId);
+      if (!website) {
+        res.status(404).json({ error: "Website not found" });
+        return;
+      }
+
       let chat = await storage.getChat(websiteId);
       if (!chat) {
         chat = await storage.createChat(websiteId);
       }
 
+      // Create website context from available summaries
+      const websiteContext = website.pages?.map(page =>
+        `Page: ${page.title}\nSummary: ${page.summary}`
+      ).join('\n\n');
+
       const messages = [...(chat.messages || []), { role: "user" as const, content: message }];
-      const response = await chatWithWebsite(messages);
+      const response = await chatWithWebsite(messages, websiteContext);
 
       messages.push({ role: "assistant" as const, content: response });
       chat = await storage.updateChat(chat.id, messages);
