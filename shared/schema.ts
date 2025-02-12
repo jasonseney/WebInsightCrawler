@@ -6,6 +6,7 @@ export const websites = pgTable("websites", {
   id: serial("id").primaryKey(),
   url: text("url").notNull(),
   status: text("status").notNull().default("pending"),
+  statusMessage: text("status_message"),
   pages: jsonb("pages").$type<Array<{
     url: string;
     title: string;

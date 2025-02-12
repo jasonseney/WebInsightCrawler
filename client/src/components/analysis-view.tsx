@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/accordion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ExternalLink, AlertCircle } from "lucide-react";
+import { ExternalLink, AlertCircle, Loader2 } from "lucide-react";
 
 interface Props {
   website: Website;
@@ -19,7 +19,7 @@ export default function AnalysisView({ website }: Props) {
       <Alert variant="destructive">
         <AlertCircle className="h-4 w-4" />
         <AlertDescription>
-          An error occurred while analyzing the website
+          {website.statusMessage || "An error occurred while analyzing the website"}
         </AlertDescription>
       </Alert>
     );
@@ -28,8 +28,10 @@ export default function AnalysisView({ website }: Props) {
   if (website.status === "pending") {
     return (
       <Alert>
-        <AlertCircle className="h-4 w-4" />
-        <AlertDescription>Analysis in progress...</AlertDescription>
+        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+        <AlertDescription>
+          {website.statusMessage || "Analysis in progress..."}
+        </AlertDescription>
       </Alert>
     );
   }

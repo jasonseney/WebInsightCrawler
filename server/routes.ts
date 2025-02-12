@@ -12,7 +12,6 @@ export function registerRoutes(app: Express): Server {
     try {
       console.log("Analyzing website, request body:", req.body);
 
-      // Add detailed validation logging
       try {
         const parseResult = insertWebsiteSchema.safeParse(req.body);
         if (!parseResult.success) {
@@ -29,17 +28,36 @@ export function registerRoutes(app: Express): Server {
         crawlWebsite(url).then(async (pages) => {
           console.log(`Crawled ${pages.length} pages`);
           try {
+            let processedPages = 0;
             const summarizedPages = await Promise.all(
-              pages.map(async (page) => ({
-                url: page.url,
-                title: page.title,
-                summary: await summarizePage(page.content),
-                links: page.links,
-              }))
+              pages.map(async (page) => {
+                try {
+                  await storage.updateWebsite(website.id, {
+                    statusMessage: `Analyzing page: ${page.title} (${processedPages + 1}/${pages.length})`,
+                  });
+                  const summary = await summarizePage(page.content);
+                  processedPages++;
+                  return {
+                    url: page.url,
+                    title: page.title,
+                    summary,
+                    links: page.links,
+                  };
+                } catch (error: any) {
+                  console.error(`Error summarizing page ${page.url}:`, error);
+                  return {
+                    url: page.url,
+                    title: page.title,
+                    summary: "Failed to generate summary: " + (error.message || "Unknown error"),
+                    links: page.links,
+                  };
+                }
+              })
             );
 
             await storage.updateWebsite(website.id, {
               status: "completed",
+              statusMessage: "Analysis completed",
               pages: summarizedPages,
             });
             console.log("Website analysis completed");
@@ -47,14 +65,14 @@ export function registerRoutes(app: Express): Server {
             console.error("Error during page summarization:", error);
             await storage.updateWebsite(website.id, {
               status: "error",
-              error: error.message || "Failed to summarize pages",
+              statusMessage: error.message || "Failed to summarize pages",
             });
           }
         }).catch(async (error: any) => {
           console.error("Error during crawling:", error);
           await storage.updateWebsite(website.id, {
             status: "error",
-            error: error.message || "Failed to crawl website",
+            statusMessage: error.message || "Failed to crawl website",
           });
         });
 

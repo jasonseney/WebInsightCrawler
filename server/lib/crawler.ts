@@ -11,6 +11,7 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
   }> = [];
 
   const baseUrl = new URL(startUrl);
+  console.log("Starting crawl of:", startUrl);
 
   while (queue.length > 0 && pages.length < maxPages) {
     const url = queue.shift()!;
@@ -18,6 +19,7 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
     visited.add(url);
 
     try {
+      console.log("Crawling page:", url);
       const response = await fetch(url);
       const html = await response.text();
       const $ = cheerio.load(html);
@@ -27,6 +29,9 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
       $("style").remove();
       $("noscript").remove();
       $("iframe").remove();
+
+      const title = $("title").text().trim() || url;
+      console.log("Found page:", { url, title });
 
       const links = $("a")
         .map((_: number, el: cheerio.Element) => {
@@ -49,10 +54,11 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
         .filter((url: string | null): url is string => url !== null);
 
       queue.push(...links);
+      console.log(`Found ${links.length} new links on page:`, title);
 
       pages.push({
         url,
-        title: $("title").text().trim() || url,
+        title,
         content: $("body").text().trim(),
         links,
       });
@@ -61,5 +67,6 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
     }
   }
 
+  console.log(`Crawling completed. Processed ${pages.length} pages.`);
   return pages;
 }
