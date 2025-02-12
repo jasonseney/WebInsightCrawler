@@ -22,9 +22,19 @@ export default function Analyze() {
 
   const websiteId = parseInt(id);
   const { data: website, isLoading, error } = useQuery<Website>({
-    queryKey: [`/api/website/${websiteId}`], // Fix: Add websiteId to URL
+    queryKey: [`/api/website/${websiteId}`],
     retry: 3,
     retryDelay: 1000,
+    onError: (error) => {
+      console.error("Analysis query error:", error);
+    }
+  });
+
+  console.log("Debug - Analysis state:", { 
+    websiteId, 
+    website, 
+    isLoading, 
+    error: error instanceof Error ? error.message : error 
   });
 
   if (isLoading) {

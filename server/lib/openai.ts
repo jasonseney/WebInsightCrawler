@@ -3,7 +3,7 @@ import type { ChatCompletionMessageParam } from "openai/resources/chat/completio
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
-// Use GPT-4o-mini as it's the model available according to rate limits
+// Using gpt-4o-mini as it's the model available according to rate limits
 const MODEL = "gpt-4o-mini";
 
 export async function summarizePage(content: string) {
@@ -30,6 +30,8 @@ export async function summarizePage(content: string) {
       throw new Error("Model access error: Your API key may not have access to GPT-4o-mini. Please check your OpenAI account settings and billing status.");
     } else if (error?.response?.status === 401) {
       throw new Error("Authentication error: Please check your OpenAI API key.");
+    } else if (error?.response?.status === 429) {
+      throw new Error("Rate limit exceeded: The API request quota has been reached. Please try again later or upgrade your plan.");
     } else {
       throw new Error("Failed to generate summary. Please try again later.");
     }
@@ -63,6 +65,8 @@ export async function chatWithWebsite(messages: Array<{ role: string; content: s
       throw new Error("Model access error: Your API key may not have access to GPT-4o-mini. Please check your OpenAI account settings and billing status.");
     } else if (error?.response?.status === 401) {
       throw new Error("Authentication error: Please check your OpenAI API key.");
+    } else if (error?.response?.status === 429) {
+      throw new Error("Rate limit exceeded: The API request quota has been reached. Please try again later or upgrade your plan.");
     } else {
       throw new Error("Failed to process chat message. Please try again later.");
     }

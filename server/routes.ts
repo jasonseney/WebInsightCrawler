@@ -28,24 +28,33 @@ export function registerRoutes(app: Express): Server {
         // Start crawling in the background
         crawlWebsite(url).then(async (pages) => {
           console.log(`Crawled ${pages.length} pages`);
-          const summarizedPages = await Promise.all(
-            pages.map(async (page) => ({
-              url: page.url,
-              title: page.title,
-              summary: await summarizePage(page.content),
-              links: page.links,
-            }))
-          );
+          try {
+            const summarizedPages = await Promise.all(
+              pages.map(async (page) => ({
+                url: page.url,
+                title: page.title,
+                summary: await summarizePage(page.content),
+                links: page.links,
+              }))
+            );
 
-          await storage.updateWebsite(website.id, {
-            status: "completed",
-            pages: summarizedPages,
-          });
-          console.log("Website analysis completed");
-        }).catch(async (error: Error) => {
+            await storage.updateWebsite(website.id, {
+              status: "completed",
+              pages: summarizedPages,
+            });
+            console.log("Website analysis completed");
+          } catch (error: any) {
+            console.error("Error during page summarization:", error);
+            await storage.updateWebsite(website.id, {
+              status: "error",
+              error: error.message || "Failed to summarize pages",
+            });
+          }
+        }).catch(async (error: any) => {
           console.error("Error during crawling:", error);
           await storage.updateWebsite(website.id, {
             status: "error",
+            error: error.message || "Failed to crawl website",
           });
         });
 
@@ -59,14 +68,11 @@ export function registerRoutes(app: Express): Server {
         }
         throw validationError;
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error in /api/analyze:", error);
-      if (error instanceof z.ZodError) {
-        const validationError = fromZodError(error);
-        res.status(400).json({ error: validationError.message });
-      } else {
-        res.status(500).json({ error: "Internal server error" });
-      }
+      const statusCode = error.status || 500;
+      const message = error.message || "Internal server error";
+      res.status(statusCode).json({ error: message });
     }
   });
 
