@@ -20,6 +20,7 @@ export default function ChatInterface({ websiteId }: Props) {
 
   const { data: chat } = useQuery<Chat>({
     queryKey: ["/api/chat", websiteId],
+    retry: false // Don't retry on failure
   });
 
   const mutation = useMutation({

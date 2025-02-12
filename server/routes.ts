@@ -125,7 +125,12 @@ export function registerRoutes(app: Express): Server {
 
       const chat = await storage.getChat(websiteId);
       if (!chat) {
-        res.status(404).json({ error: "Chat not found" });
+        // Instead of 404, return an empty chat object
+        res.json({ 
+          id: 0,
+          websiteId,
+          messages: [] 
+        });
         return;
       }
       res.json(chat);
