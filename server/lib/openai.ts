@@ -6,18 +6,53 @@ const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 // Using gpt-4o-mini as it's the model available according to rate limits
 const MODEL = "gpt-4o-mini";
 
+async function wait(ms: number) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function withRetry<T>(
+  operation: () => Promise<T>,
+  maxRetries = 3,
+  baseDelay = 1000
+): Promise<T> {
+  let lastError;
+
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      return await operation();
+    } catch (error: any) {
+      lastError = error;
+
+      // Only retry on rate limit errors
+      if (error?.response?.status !== 429) {
+        throw error;
+      }
+
+      if (i < maxRetries - 1) {
+        const delay = baseDelay * Math.pow(2, i); // exponential backoff
+        console.log(`Rate limited, retrying in ${delay}ms...`);
+        await wait(delay);
+      }
+    }
+  }
+
+  throw lastError;
+}
+
 export async function summarizePage(content: string) {
   try {
-    const response = await openai.chat.completions.create({
-      model: MODEL,
-      messages: [
-        {
-          role: "system",
-          content: "Summarize the webpage content in a concise manner. Focus on key points and main topics. Output as JSON with format: { summary: string }",
-        },
-        { role: "user", content },
-      ],
-      response_format: { type: "json_object" },
+    const response = await withRetry(async () => {
+      return await openai.chat.completions.create({
+        model: MODEL,
+        messages: [
+          {
+            role: "system",
+            content: "Summarize the webpage content in a concise manner. Focus on key points and main topics. Output as JSON with format: { summary: string }",
+          },
+          { role: "user", content },
+        ],
+        response_format: { type: "json_object" },
+      });
     });
 
     const result = JSON.parse(response.choices[0].message.content || "{}");
@@ -45,15 +80,17 @@ export async function chatWithWebsite(messages: Array<{ role: string; content: s
       content: msg.content
     }));
 
-    const response = await openai.chat.completions.create({
-      model: MODEL,
-      messages: [
-        {
-          role: "system",
-          content: "You are a helpful assistant answering questions about the analyzed website content. Be concise and accurate.",
-        },
-        ...formattedMessages,
-      ],
+    const response = await withRetry(async () => {
+      return await openai.chat.completions.create({
+        model: MODEL,
+        messages: [
+          {
+            role: "system",
+            content: "You are a helpful assistant answering questions about the analyzed website content. Be concise and accurate.",
+          },
+          ...formattedMessages,
+        ],
+      });
     });
 
     return response.choices[0].message.content || "";

@@ -25,9 +25,9 @@ export default function Analyze() {
     queryKey: [`/api/website/${websiteId}`],
     retry: 3,
     retryDelay: 1000,
-    onError: (error) => {
-      console.error("Analysis query error:", error);
-    }
+    //onError: (error) => { //Removed this line
+    //  console.error("Analysis query error:", error);
+    //}
   });
 
   console.log("Debug - Analysis state:", { 
@@ -53,6 +53,17 @@ export default function Analyze() {
   }
 
   if (error) {
+    let errorMessage = "Failed to load website analysis";
+    if (error instanceof Error) {
+      errorMessage = error.message;
+      if (errorMessage.includes("Rate limit exceeded")) {
+        errorMessage = "Too many requests. Please try again later.";
+      }
+    } else if (typeof error === 'string') {
+      errorMessage = error;
+    } else if (error && error.message){
+      errorMessage = error.message;
+    }
     return (
       <div className="min-h-screen bg-[#F7FAFC] p-4">
         <Alert variant="destructive">
@@ -63,11 +74,11 @@ export default function Analyze() {
               <div>
                 <p>Failed to load website analysis:</p>
                 <pre className="mt-2 p-2 bg-red-50 rounded text-sm overflow-auto">
-                  {error instanceof Error ? error.message : JSON.stringify(error, null, 2)}
+                  {errorMessage}
                 </pre>
               </div>
             ) : (
-              "Failed to load website analysis"
+              errorMessage
             )}
           </AlertDescription>
         </Alert>
@@ -93,7 +104,7 @@ export default function Analyze() {
           <AnalysisView website={website} />
         </div>
         <div>
-          <ChatInterface websiteId={websiteId} />
+          <ChatInterface websiteId={websiteId} /> {/* Added websiteId */}
         </div>
       </div>
       {DEBUG && (

@@ -1,0 +1,32 @@
+Error in summarizePage: RateLimitError: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.
+    at Function.generate (/home/runner/workspace/node_modules/openai/src/error.ts:96:14)
+    at OpenAI.makeStatusError (/home/runner/workspace/node_modules/openai/src/core.ts:443:21)
+    at OpenAI.makeRequest (/home/runner/workspace/node_modules/openai/src/core.ts:507:24)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async summarizePage (/home/runner/workspace/server/lib/openai.ts:11:22)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:38:35)
+    at async Promise.all (index 0)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:32:37) {
+  status: 429,
+  headers: {
+    'alt-svc': 'h3=":443"; ma=86400',
+    'cf-cache-status': 'DYNAMIC',
+    'cf-ray': '910a3f5ef92830b3-SEA',
+    connection: 'keep-alive',
+    'content-length': '337',
+    'content-type': 'application/json; charset=utf-8',
+    date: 'Wed, 12 Feb 2025 05:41:04 GMT',
+    server: 'cloudflare',
+    'set-cookie': '__cf_bm=TwdXQUhgxIqiLPhUK5UnlvVtvQSi4RxJeQJm3Ln.KCY-1739338864-1.0.1.1-im8TLD2_Yz0ewpCA_gW49.IS0gsgubPsZkeEUw0zKUm2A0o7w3v_7stBsORZfbwN.gh28MPUjrZZlJqZjJAYPA; path=/; expires=Wed, 12-Feb-25 06:11:04 GMT; domain=.api.openai.com; HttpOnly; Secure; SameSite=None, _cfuvid=yGBHtXUwaRPaTOahgagJNw8DYntWjBNFMUMSnPKt4bo-1739338864521-0.0.1.1-604800000; path=/; domain=.api.openai.com; HttpOnly; Secure; SameSite=None',
+    'strict-transport-security': 'max-age=31536000; includeSubDomains; preload',
+    vary: 'Origin',
+    'x-content-type-options': 'nosniff',
+    'x-request-id': 'req_0a41c1718da9fd799549b5a14bac868f'
+  },
+  request_id: 'req_0a41c1718da9fd799549b5a14bac868f',
+  error: {
+    message: 'You exceeded your current quota, please check your plan and billing details. For more information on this error, read the docs: https://platform.openai.com/docs/guides/error-codes/api-errors.',
+    type: 'insufficient_quota',
+    param: null,
+    code: 'insufficient_quota'
+  },
