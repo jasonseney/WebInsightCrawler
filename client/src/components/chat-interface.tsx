@@ -19,8 +19,8 @@ export default function ChatInterface({ websiteId }: Props) {
   const { toast } = useToast();
 
   const { data: chat } = useQuery<Chat>({
-    queryKey: ["/api/chat", websiteId],
-    retry: false // Don't retry on failure
+    queryKey: [`/api/chat/${websiteId}`], 
+    retry: false
   });
 
   const mutation = useMutation({
@@ -31,7 +31,7 @@ export default function ChatInterface({ websiteId }: Props) {
       return await res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/chat", websiteId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/chat/${websiteId}`] }); 
       setMessage("");
     },
     onError: (error: Error) => {
