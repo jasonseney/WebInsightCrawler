@@ -40,6 +40,20 @@ export default function AnalysisView({ website }: Props) {
     <Card>
       <CardHeader>
         <CardTitle className="text-[#2D3748]">Analysis Results</CardTitle>
+        <div className="text-sm text-gray-600 mt-2">
+          <div className="flex items-center gap-2">
+            <ExternalLink className="h-4 w-4" />
+            <a href={website.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+              {website.url}
+            </a>
+          </div>
+          {website.pages?.[0]?.title && (
+            <div className="mt-1 font-medium">{website.pages[0].title}</div>
+          )}
+          <div className="mt-1 text-sm text-gray-500">
+            {website.pages ? `Analyzing ${website.pages.length} of ${Math.min(10, website.pages.length)} pages` : 'Starting analysis...'}
+          </div>
+        </div>
       </CardHeader>
       <CardContent>
         <Accordion type="single" collapsible className="space-y-4">

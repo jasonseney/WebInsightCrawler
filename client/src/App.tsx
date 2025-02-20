@@ -6,6 +6,21 @@ import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import Analyze from "@/pages/analyze";
 
+// Assumed basic Layout component -  needs further implementation based on requirements
+const Layout = ({ children }) => (
+  <div>
+    <header>
+      <h1>Website Title</h1>
+      <nav>About | Contact</nav>
+    </header>
+    <main>{children}</main>
+    <footer>
+      <p>&copy; 2023 My Website</p>
+    </footer>
+  </div>
+);
+
+
 function Router() {
   return (
     <Switch>
@@ -19,8 +34,10 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <Router />
       <Toaster />
+      <Layout>
+        <Router />
+      </Layout>
     </QueryClientProvider>
   );
 }
