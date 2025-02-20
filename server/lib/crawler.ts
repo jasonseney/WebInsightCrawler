@@ -16,12 +16,14 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
   // Process the main page first
   try {
     console.log("Crawling main page:", startUrl);
-    const response = await fetch(startUrl);
-    const html = await response.text();
-    const $ = cheerio.load(html);
-
+    
+    //const response = await fetch(startUrl);
+    //const html = await response.text();
+    //const $ = cheerio.load(html);
+    const $ = await cheerio.fromURL(startUrl);
+    
     console.log("Loaded main page HTML, extracting content...");
-
+    
     // Remove script tags, style tags, and comments
     $("script").remove();
     $("style").remove();
@@ -29,13 +31,15 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
     $("iframe").remove();
 
     const title = $("title").text().trim() || baseUrl.hostname;
-    console.log("Processing main page:", title);
-
+    console.log("Processing main page: ", title);    
+    
     // Extract main content from article or main elements if they exist
     let content = "";
     const mainContent = $("article, main, .main-content, #main-content").first();
-    if (mainContent.length) {
+        
+    if (mainContent.length > 0) {
       content = mainContent.text().trim();
+      console.log("Main content extracted.");
     } else {
       // Fallback to body content with better cleaning
       content = $("body")
@@ -45,8 +49,8 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
         .end()
         .text()
         .trim();
+      console.log("Backup body content extracted.");
     }
-    console.log("Main content extracted, length:", content.length);
 
     // Collect all links before continuing with crawl
     const links = new Set<string>();
@@ -79,7 +83,6 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
     console.log("Found unique links on main page:", uniqueLinks.length);
     console.log("Link URLs:", uniqueLinks);
 
-
     // Add main page to results
     pages.push({
       url: startUrl,
@@ -105,9 +108,7 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
 
     try {
       console.log("Crawling sub-page:", url);
-      const response = await fetch(url);
-      const html = await response.text();
-      const $ = cheerio.load(html);
+      const $ = await cheerio.fromURL(url);
 
       // Remove script tags, style tags, and comments
       $("script").remove();
