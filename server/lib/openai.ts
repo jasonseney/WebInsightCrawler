@@ -41,7 +41,9 @@ async function withRetry<T>(
 
 export async function summarizePage(content: string) {
   try {
+    console.log("Starting page summarization...");
     const response = await withRetry(async () => {
+      console.log("Making OpenAI API request for summary...");
       return await openai.chat.completions.create({
         model: MODEL,
         messages: [

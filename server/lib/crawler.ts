@@ -16,14 +16,11 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
   // Process the main page first
   try {
     console.log("Crawling main page:", startUrl);
-    
-    //const response = await fetch(startUrl);
-    //const html = await response.text();
-    //const $ = cheerio.load(html);
+
     const $ = await cheerio.fromURL(startUrl);
-    
+
     console.log("Loaded main page HTML, extracting content...");
-    
+
     // Remove script tags, style tags, and comments
     $("script").remove();
     $("style").remove();
@@ -32,11 +29,11 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
 
     const title = $("title").text().trim() || baseUrl.hostname;
     console.log("Processing main page: ", title);    
-    
+
     // Extract main content from article or main elements if they exist
     let content = "";
     const mainContent = $("article, main, .main-content, #main-content").first();
-        
+
     if (mainContent.length > 0) {
       content = mainContent.text().trim();
       console.log("Main content extracted.");
@@ -93,7 +90,7 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
 
     visited.add(startUrl);
     queue.push(...links);
-    console.log(`Found ${links.size} links on main page`);
+    console.log(`Found ${links.size} links on main page.  Queue size: ${queue.length}`);
 
   } catch (error) {
     console.error(`Error processing main page ${startUrl}:`, error);
@@ -107,7 +104,7 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
     visited.add(url);
 
     try {
-      console.log("Crawling sub-page:", url);
+      console.log(`Crawling sub-page ${pages.length +1}/${maxPages}:`, url);
       const $ = await cheerio.fromURL(url);
 
       // Remove script tags, style tags, and comments
@@ -156,8 +153,8 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
         }
       });
 
-      queue.push(...links);
-      console.log(`Found ${links.size} new links on page:`, title);
+      queue.push(...Array.from(links));
+      console.log(`Found ${links.size} new links on page:`, title, `. Queue size: ${queue.length}`);
 
       pages.push({
         url,
