@@ -1,5 +1,6 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
+import { useWebsiteData } from "@/hooks/use-website-data";
 import type { Website } from "@shared/schema";
 import AnalysisView from "@/components/analysis-view";
 import ChatInterface from "@/components/chat-interface";
