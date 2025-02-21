@@ -89,15 +89,14 @@ export function registerRoutes(app: Express): Server {
                   links: page.links,
                 });
               } catch (error: any) {
-                  console.error(`Error summarizing page ${page.url}:`, error);
-                  return {
-                    url: page.url,
-                    title: page.title,
-                    summary: "Failed to generate summary: " + (error.message || "Unknown error"),
-                    links: page.links,
-                  };
-                }
-              })
+                console.error(`Error summarizing page ${page.url}:`, error);
+                summarizedPages.push({
+                  url: page.url,
+                  title: page.title,
+                  summary: "Failed to generate summary: " + (error.message || "Unknown error"),
+                  links: page.links,
+                });
+              }
             );
 
             await storage.updateWebsite(website.id, {
