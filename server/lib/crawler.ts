@@ -1,6 +1,18 @@
 import * as cheerio from "cheerio";
 
-export async function crawlWebsite(startUrl: string, maxPages = 10) {
+const MAX_TOTAL_PAGES = 100; // Added maximum page limit
+
+function normalizeUrl(url: string): string {
+  try {
+    const parsedUrl = new URL(url);
+    return parsedUrl.href;
+  } catch (e) {
+    console.warn("Failed to normalize URL:", url, e);
+    return url; // Return original URL if normalization fails
+  }
+}
+
+export async function crawlWebsite(startUrl: string, maxPages = MAX_TOTAL_PAGES) {
   const visited = new Set<string>();
   const queue: string[] = [startUrl];
   const pages: Array<{
@@ -59,16 +71,18 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
         // Handle relative URLs
         if (href.startsWith('/')) {
           const resolvedUrl = new URL(href, baseUrl);
-          if (resolvedUrl.pathname !== '/') { // Skip self-referential links
-            console.log("Found relative URL:", href, "-> resolved to:", resolvedUrl.href);
-            links.add(resolvedUrl.href);
+          const normalizedUrl = normalizeUrl(resolvedUrl.href);
+          if (resolvedUrl.pathname !== '/' && !visited.has(normalizedUrl)) {
+            console.log("Found relative URL:", href, "-> resolved to:", normalizedUrl);
+            links.add(normalizedUrl);
           }
         } else if (href.startsWith('http')) {
           // Handle absolute URLs
           const resolvedUrl = new URL(href);
-          if (resolvedUrl.hostname === baseUrl.hostname) {
-            console.log("Found local absolute URL:", resolvedUrl.href);
-            links.add(resolvedUrl.href);
+          const normalizedUrl = normalizeUrl(resolvedUrl.href);
+          if (resolvedUrl.hostname === baseUrl.hostname && !visited.has(normalizedUrl)) {
+            console.log("Found local absolute URL:", normalizedUrl);
+            links.add(normalizedUrl);
           }
         }
       } catch (e) {
@@ -89,7 +103,9 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
     });
 
     visited.add(startUrl);
-    queue.push(...links);
+    if (queue.length + pages.length < maxPages) {
+      queue.push(...uniqueLinks);
+    }
     console.log(`Found ${links.size} links on main page.  Queue size: ${queue.length}`);
 
   } catch (error) {
@@ -131,6 +147,11 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
           .trim();
       }
 
+      if (pages.length >= MAX_TOTAL_PAGES) {
+        console.log(`Reached maximum page limit of ${MAX_TOTAL_PAGES}`);
+        return pages;
+      }
+
       const links = new Set<string>();
       $("a").each((_, el) => {
         const href = $(el).attr("href");
@@ -139,13 +160,15 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
         try {
           if (href.startsWith('/')) {
             const resolvedUrl = new URL(href, baseUrl);
-            if (resolvedUrl.pathname !== '/' && !visited.has(resolvedUrl.href)) {
-              links.add(resolvedUrl.href);
+            const normalizedUrl = normalizeUrl(resolvedUrl.href);
+            if (resolvedUrl.pathname !== '/' && !visited.has(normalizedUrl)) {
+              links.add(normalizedUrl);
             }
           } else if (href.startsWith('http')) {
             const resolvedUrl = new URL(href);
-            if (resolvedUrl.hostname === baseUrl.hostname && !visited.has(resolvedUrl.href)) {
-              links.add(resolvedUrl.href);
+            const normalizedUrl = normalizeUrl(resolvedUrl.href);
+            if (resolvedUrl.hostname === baseUrl.hostname && !visited.has(normalizedUrl)) {
+              links.add(normalizedUrl);
             }
           }
         } catch (e) {
@@ -153,7 +176,10 @@ export async function crawlWebsite(startUrl: string, maxPages = 10) {
         }
       });
 
-      queue.push(...Array.from(links));
+      // Only add new links if we haven't reached the limit
+      if (queue.length + pages.length < MAX_TOTAL_PAGES) {
+        queue.push(...Array.from(links));
+      }
       console.log(`Found ${links.size} new links on page:`, title, `. Queue size: ${queue.length}`);
 
       pages.push({

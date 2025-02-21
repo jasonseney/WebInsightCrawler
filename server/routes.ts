@@ -66,24 +66,29 @@ export function registerRoutes(app: Express): Server {
             const allPages = await crawlWebsite(url);
             console.log(`Found ${allPages.length} pages to analyze`);
 
-            let processedPages = 1; // Start from 1 since main page is done
-            const summarizedPages = await Promise.all(
-              allPages.slice(1).map(async (page) => {
-                try {
-                  const currentPage = processedPages + 1;
-                  console.log(`Analyzing page ${currentPage} of ${allPages.length}: ${page.title}`);
-                  await storage.updateWebsite(website.id, {
-                    statusMessage: `Analyzing page ${currentPage} of ${allPages.length}: ${page.title}`,
-                  });
-                  const summary = await summarizePage(page.content);
-                  processedPages++;
-                  return {
-                    url: page.url,
-                    title: page.title,
-                    summary,
-                    links: page.links,
-                  };
-                } catch (error: any) {
+            // Process pages sequentially to maintain accurate status
+            const summarizedPages = [];
+            for (let i = 1; i < allPages.length; i++) {
+              const page = allPages[i];
+              try {
+                console.log(`Analyzing page ${i + 1} of ${allPages.length}: ${page.title}`);
+                await storage.updateWebsite(website.id, {
+                  status: "pending",
+                  statusMessage: `Analyzing page ${i + 1} of ${allPages.length}: ${page.title}`,
+                  pages: [
+                    ...(website.pages || []),
+                    ...summarizedPages
+                  ]
+                });
+                
+                const summary = await summarizePage(page.content);
+                summarizedPages.push({
+                  url: page.url,
+                  title: page.title,
+                  summary,
+                  links: page.links,
+                });
+              } catch (error: any) {
                   console.error(`Error summarizing page ${page.url}:`, error);
                   return {
                     url: page.url,
