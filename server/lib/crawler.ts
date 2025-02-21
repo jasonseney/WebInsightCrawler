@@ -1,6 +1,6 @@
 import * as cheerio from "cheerio";
 
-const MAX_TOTAL_PAGES = 100; // Added maximum page limit
+const MAX_TOTAL_PAGES = 20;
 
 function normalizeUrl(url: string): string {
   try {
@@ -147,10 +147,6 @@ export async function crawlWebsite(startUrl: string, maxPages = MAX_TOTAL_PAGES)
           .trim();
       }
 
-      if (pages.length >= MAX_TOTAL_PAGES) {
-        console.log(`Reached maximum page limit of ${MAX_TOTAL_PAGES}`);
-        return pages;
-      }
 
       const links = new Set<string>();
       $("a").each((_, el) => {
@@ -177,7 +173,7 @@ export async function crawlWebsite(startUrl: string, maxPages = MAX_TOTAL_PAGES)
       });
 
       // Only add new links if we haven't reached the limit
-      if (queue.length + pages.length < MAX_TOTAL_PAGES) {
+      if (pages.length + queue.length < maxPages) {
         queue.push(...Array.from(links));
       }
       console.log(`Found ${links.size} new links on page:`, title, `. Queue size: ${queue.length}`);
