@@ -10,16 +10,15 @@ import Analyze from "@/pages/analyze";
 const Layout = ({ children }) => (
   <div>
     <header>
-      <h1>Website Title</h1>
-      <nav>About | Contact</nav>
+      <h1></h1>
+      <nav></nav>
     </header>
     <main>{children}</main>
     <footer>
-      <p>&copy; 2023 My Website</p>
+      <p></p>
     </footer>
   </div>
 );
-
 
 function Router() {
   return (
