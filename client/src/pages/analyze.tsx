@@ -22,7 +22,7 @@ export default function Analyze() {
     queryKey: [`/api/website/${websiteId}`],
     retry: 3,
     retryDelay: 1000,
-    refetchInterval: website?.status === "pending" ? 1000 : false,
+    refetchInterval: (data) => data?.status === "pending" ? 1000 : false,
   });
 
   if (isLoading) {
