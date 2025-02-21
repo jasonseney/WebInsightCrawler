@@ -15,6 +15,11 @@ interface Props {
 }
 
 export default function AnalysisView({ website }: Props) {
+  console.log("AnalysisView render:", {
+    status: website.status,
+    message: website.statusMessage,
+    pagesCount: website?.pages?.length
+  });
   if (website.status === "error") {
     return (
       <Alert variant="destructive">
