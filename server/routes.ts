@@ -69,11 +69,17 @@ export function registerRoutes(app: Express): Server {
 
             // Now crawl additional pages
             const allPages = await crawlWebsite(url);
-            console.log(`Found ${allPages.length} pages to analyze`);
+            const totalPages = Math.min(allPages.length, 20); // Limit to 20 pages
+            console.log(`Found ${totalPages} pages to analyze`);
+
+            await storage.updateWebsite(website.id, {
+              status: "pending",
+              statusMessage: `Found ${totalPages} pages to analyze`,
+            });
 
             // Process pages sequentially to maintain accurate status
             const summarizedPages = [];
-            for (let i = 1; i < allPages.length; i++) {
+            for (let i = 1; i < totalPages; i++) {
               const page = allPages[i];
               try {
                 console.log(

@@ -53,7 +53,7 @@ export default function AnalysisView({ website }: Props) {
           <div className="mt-1 text-sm text-gray-500">
             {website.pages ? (
             <div>
-              <div>Analyzed {website.pages.length} of {Math.min(10, website.pages.length)} pages</div>
+              <div>Analyzed {website.pages.length} pages</div>
               <div className="text-xs text-gray-400 mt-1">{website.statusMessage}</div>
             </div>
           ) : (
