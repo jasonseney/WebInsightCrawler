@@ -23,15 +23,8 @@ export default function Analyze() {
     queryKey: [`/api/website/${websiteId}`],
     retry: 3,
     retryDelay: 1000,
-    refetchInterval: 1000,
-    refetchIntervalInBackground: true,
+    refetchInterval: (data) => data?.status === "pending" ? 1000 : false,
     enabled: !!websiteId,
-    select: (data) => {
-      if (data?.status !== "pending") {
-        queryClient.cancelQueries({ queryKey: [`/api/website/${websiteId}`] });
-      }
-      return data;
-    },
   });
 
   if (isLoading) {
