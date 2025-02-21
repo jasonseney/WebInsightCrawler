@@ -40,7 +40,10 @@ export function registerRoutes(app: Express): Server {
               throw new Error("Failed to fetch the main page");
             }
 
-            console.log("Main page crawled, generating summary for:", mainPage[0].title);
+            console.log(
+              "Main page crawled, generating summary for:",
+              mainPage[0].title,
+            );
             // Update status for main page analysis
             await storage.updateWebsite(website.id, {
               statusMessage: `Analyzing main page: ${mainPage[0].title}`,
@@ -54,12 +57,14 @@ export function registerRoutes(app: Express): Server {
             await storage.updateWebsite(website.id, {
               status: "pending",
               statusMessage: "Main page analyzed, crawling linked pages...",
-              pages: [{
-                url: mainPage[0].url,
-                title: mainPage[0].title,
-                summary: mainPageSummary,
-                links: mainPage[0].links,
-              }],
+              pages: [
+                {
+                  url: mainPage[0].url,
+                  title: mainPage[0].title,
+                  summary: mainPageSummary,
+                  links: mainPage[0].links,
+                },
+              ],
             });
 
             // Now crawl additional pages
@@ -71,16 +76,15 @@ export function registerRoutes(app: Express): Server {
             for (let i = 1; i < allPages.length; i++) {
               const page = allPages[i];
               try {
-                console.log(`Analyzing page ${i + 1} of ${allPages.length}: ${page.title}`);
+                console.log(
+                  `Analyzing page ${i + 1} of ${allPages.length}: ${page.title}`,
+                );
                 await storage.updateWebsite(website.id, {
                   status: "pending",
                   statusMessage: `Analyzing page ${i + 1} of ${allPages.length}: ${page.title}`,
-                  pages: [
-                    ...(website.pages || []),
-                    ...summarizedPages
-                  ]
+                  pages: [...(website.pages || []), ...summarizedPages],
                 });
-                
+
                 const summary = await summarizePage(page.content);
                 summarizedPages.push({
                   url: page.url,
@@ -93,11 +97,13 @@ export function registerRoutes(app: Express): Server {
                 summarizedPages.push({
                   url: page.url,
                   title: page.title,
-                  summary: "Failed to generate summary: " + (error.message || "Unknown error"),
+                  summary:
+                    "Failed to generate summary: " +
+                    (error.message || "Unknown error"),
                   links: page.links,
                 });
               }
-            );
+            }
 
             await storage.updateWebsite(website.id, {
               status: "completed",
@@ -170,7 +176,7 @@ export function registerRoutes(app: Express): Server {
         res.json({
           id: 0,
           websiteId,
-          messages: []
+          messages: [],
         });
         return;
       }
@@ -203,11 +209,14 @@ export function registerRoutes(app: Express): Server {
       }
 
       // Create website context from available summaries
-      const websiteContext = website.pages?.map(page =>
-        `Page: ${page.title}\nSummary: ${page.summary}`
-      ).join('\n\n');
+      const websiteContext = website.pages
+        ?.map((page) => `Page: ${page.title}\nSummary: ${page.summary}`)
+        .join("\n\n");
 
-      const messages = [...(chat.messages || []), { role: "user" as const, content: message }];
+      const messages = [
+        ...(chat.messages || []),
+        { role: "user" as const, content: message },
+      ];
       const response = await chatWithWebsite(messages, websiteContext);
 
       messages.push({ role: "assistant" as const, content: response });
