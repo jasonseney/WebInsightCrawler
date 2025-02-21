@@ -8,6 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { MessagesSquare, Send } from "lucide-react";
+import ReactMarkdown from "react-markdown";
 
 interface Props {
   websiteId: number;
@@ -51,26 +52,26 @@ export default function ChatInterface({ websiteId }: Props) {
   };
 
   return (
-    <Card className="h-[calc(100vh-2rem)]">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-[#2D3748]">
-          <MessagesSquare className="h-5 w-5" />
+    <Card className="h-[400px]">
+      <CardHeader className="py-3">
+        <CardTitle className="flex items-center gap-2 text-[#2D3748] text-sm">
+          <MessagesSquare className="h-4 w-4" />
           Chat
         </CardTitle>
       </CardHeader>
-      <CardContent className="h-[calc(100%-5rem)] flex flex-col">
-        <ScrollArea className="flex-1 mb-4">
-          <div className="space-y-4">
+      <CardContent className="h-[calc(100%-4rem)] flex flex-col">
+        <ScrollArea className="flex-1 mb-2">
+          <div className="space-y-2">
             {chat?.messages?.map((msg, i) => (
               <div
                 key={i}
-                className={`p-3 rounded-lg ${
+                className={`p-2 rounded-lg ${
                   msg.role === "user"
                     ? "bg-[#3182CE] text-white ml-8"
                     : "bg-[#EDF2F7] text-[#2D3748] mr-8"
-                }`}
+                } prose prose-sm max-w-none`}
               >
-                {msg.content}
+                <ReactMarkdown>{msg.content}</ReactMarkdown>
               </div>
             ))}
           </div>

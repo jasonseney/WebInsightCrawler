@@ -8,6 +8,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ExternalLink, AlertCircle, Loader2 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
 
 interface Props {
   website: Website;
@@ -73,7 +74,7 @@ export default function AnalysisView({ website }: Props) {
                 {page.title}
               </AccordionTrigger>
               <AccordionContent className="space-y-4">
-                <p className="text-[#4A5568]">{page.summary}</p>
+                <ReactMarkdown>{page.summary}</ReactMarkdown> {/*Added ReactMarkdown here*/}
                 <div className="flex items-center gap-2">
                   <ExternalLink className="h-4 w-4 text-[#3182CE]" />
                   <a
