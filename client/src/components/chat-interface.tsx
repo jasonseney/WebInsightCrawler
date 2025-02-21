@@ -18,9 +18,10 @@ export default function ChatInterface({ websiteId }: Props) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const { data: chat } = useQuery<Chat>({
-    queryKey: [`/api/chat/${websiteId}`], 
-    retry: false
+  const { data: chat, isFetched } = useQuery<Chat>({
+    queryKey: [`/api/chat/${websiteId}`],
+    retry: false,
+    enabled:true //Ensure query runs initially
   });
 
   const mutation = useMutation({
@@ -31,7 +32,7 @@ export default function ChatInterface({ websiteId }: Props) {
       return await res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/chat/${websiteId}`] }); 
+      queryClient.invalidateQueries({ queryKey: [`/api/chat/${websiteId}`] });
       setMessage("");
     },
     onError: (error: Error) => {
@@ -79,7 +80,13 @@ export default function ChatInterface({ websiteId }: Props) {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Ask a question..."
-            className="resize-none"
+            className="resize-none min-h-[40px] max-h-[80px]"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                handleSubmit(e);
+              }
+            }}
           />
           <Button
             type="submit"
