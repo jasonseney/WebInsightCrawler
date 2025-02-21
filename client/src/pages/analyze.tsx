@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
 import type { Website } from "@shared/schema";
 import AnalysisView from "@/components/analysis-view";
@@ -11,6 +11,7 @@ import { AlertCircle } from "lucide-react";
 export default function Analyze() {
   const { id } = useParams<{ id: string }>();
   const [, navigate] = useLocation();
+  const queryClient = useQueryClient();
 
   if (!id) {
     navigate("/");
