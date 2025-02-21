@@ -19,7 +19,13 @@ export default function Analyze() {
   }
 
   const websiteId = parseInt(id);
-  const { data: website, isLoading, error } = useWebsiteData(websiteId);
+  const { data: website, isLoading, error } = useQuery<Website>({
+    queryKey: [`/api/website/${websiteId}`],
+    retry: 3,
+    retryDelay: 1000,
+    refetchInterval: (data) => data?.status === "pending" ? 1000 : false,
+    enabled: !!websiteId,
+  });
 
   if (isLoading) {
     return (
